@@ -1342,7 +1342,7 @@ function StampPage() {
         },
         {
           id: 206,
-          name: '한국사찰음식문화체험관',
+          name: '한국사찰음식문화문화시설',
           lat: 37.576052,
           lng: 126.983828,
           description: '전통 사찰음식 체험',
@@ -1352,7 +1352,7 @@ function StampPage() {
           reviews: 3450,
           openTime: '10:00 - 17:00',
           price: '15,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '서울특별시 종로구 우정국로',
           region: '서울'
         },
@@ -1390,7 +1390,7 @@ function StampPage() {
         },
         {
           id: 209,
-          name: '북촌전통공예체험관',
+          name: '북촌전통공예문화시설',
           lat: 37.582424,
           lng: 126.986027,
           description: '전통 공예 체험',
@@ -1400,7 +1400,7 @@ function StampPage() {
           reviews: 1890,
           openTime: '09:00 - 18:00',
           price: '10,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '서울특별시 종로구 계동',
           region: '서울'
         },
@@ -1464,7 +1464,7 @@ function StampPage() {
           reviews: 8920,
           openTime: '10:00 - 17:00',
           price: '8,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '전라북도 임실군 성수면',
           region: '임실'
         },
@@ -1496,7 +1496,7 @@ function StampPage() {
           reviews: 6780,
           openTime: '09:00 - 18:00',
           price: '5,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '경기도 파주시',
           region: '경기'
         },
@@ -1528,7 +1528,7 @@ function StampPage() {
           reviews: 1890,
           openTime: '09:00 - 18:00',
           price: '3,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '강원도 영월군',
           region: '강원'
         },
@@ -1544,13 +1544,13 @@ function StampPage() {
           reviews: 5670,
           openTime: '09:00 - 18:00',
           price: '4,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '강원도 원주시',
           region: '강원'
         },
         {
           id: 219,
-          name: '한국전통음식문화체험관 정강원',
+          name: '한국전통음식문화문화시설 정강원',
           lat: 37.570270,
           lng: 128.407972,
           description: '전통 음식 체험',
@@ -1560,7 +1560,7 @@ function StampPage() {
           reviews: 3450,
           openTime: '10:00 - 17:00',
           price: '12,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '강원도 강릉시',
           region: '강원'
         },
@@ -1576,7 +1576,7 @@ function StampPage() {
           reviews: 2340,
           openTime: '09:00 - 18:00',
           price: '8,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '강원도 삼척시',
           region: '강원'
         },
@@ -1624,7 +1624,7 @@ function StampPage() {
           reviews: 8920,
           openTime: '09:00 - 18:00',
           price: '6,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '충청남도 부여군',
           region: '충청'
         },
@@ -1656,7 +1656,7 @@ function StampPage() {
           reviews: 15670,
           openTime: '09:30 - 17:00',
           price: '5,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '충청남도 서천군',
           region: '충청'
         },
@@ -1688,7 +1688,7 @@ function StampPage() {
           reviews: 3450,
           openTime: '09:00 - 18:00',
           price: '3,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '전라남도 담양군',
           region: '전라'
         },
@@ -1704,7 +1704,7 @@ function StampPage() {
           reviews: 8920,
           openTime: '10:00 - 18:00',
           price: '8,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '전라북도 고창군',
           region: '전라'
         },
@@ -1720,7 +1720,7 @@ function StampPage() {
           reviews: 5670,
           openTime: '09:00 - 18:00',
           price: '4,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '전라남도 순천시',
           region: '전라'
         },
@@ -1736,7 +1736,7 @@ function StampPage() {
           reviews: 6780,
           openTime: '09:00 - 18:00',
           price: '7,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '경상북도 청도군',
           region: '경상'
         },
@@ -1752,7 +1752,7 @@ function StampPage() {
           reviews: 11230,
           openTime: '09:00 - 18:00',
           price: '20,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '경상남도 양산시',
           region: '경상'
         },
@@ -1768,7 +1768,7 @@ function StampPage() {
           reviews: 8920,
           openTime: '09:00 - 18:00',
           price: '6,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '경상남도 김해시',
           region: '경상'
         }

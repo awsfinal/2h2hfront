@@ -23,10 +23,40 @@ function TouristSpotDetailPage() {
       setIsLoading(true);
       console.log('🔍 관광지 상세정보 조회:', contentId);
 
-      const response = await fetch(`/api/tourist-spots/${contentId}`);
+      // 개별 건물 content_id 범위 확인 (2674159-2674165)
+      const isIndividualBuilding = contentId.startsWith('2674') && 
+                                  parseInt(contentId) >= 2674159 && 
+                                  parseInt(contentId) <= 2674165;
+
+      let response;
+      let result;
+
+      if (isIndividualBuilding) {
+        // 개별 건물 정보 API 우선 호출
+        console.log('🏛️ 개별 건물 정보 API 호출:', contentId);
+        response = await fetch(`/api/building-info/${contentId}`);
+        
+        if (response.ok) {
+          result = await response.json();
+          if (result.success) {
+            console.log('✅ 개별 건물 정보 조회 성공:', result.data);
+            setSpotDetail(result.data);
+            return;
+          } else if (result.redirect) {
+            // 개별 건물 정보가 없으면 경복궁으로 리다이렉트
+            console.log('🔄 경복궁으로 리다이렉트:', result.redirect);
+            window.location.href = `/tourist-spot/${result.redirect.content_id}`;
+            return;
+          }
+        }
+      }
+
+      // 기존 관광지 정보 API 호출
+      console.log('🏛️ 기존 관광지 정보 API 호출:', contentId);
+      response = await fetch(`/api/tourist-spots/${contentId}`);
       
       if (response.ok) {
-        const result = await response.json();
+        result = await response.json();
         if (result.success) {
           console.log('✅ 관광지 상세정보 조회 성공:', result.data);
           setSpotDetail(result.data);
@@ -71,7 +101,7 @@ function TouristSpotDetailPage() {
       if (distance < 1) {
         return `${Math.round(distance * 1000)}m`;
       } else {
-        return `${distance.toFixed(1)}km`;
+        return `${Math.round(distance * 10) / 10}km`;
       }
     } catch (error) {
       console.error('거리 계산 오류:', error);
@@ -203,7 +233,7 @@ function TouristSpotDetailPage() {
         padding: '0'
       }}>
         {/* 메인 이미지 */}
-        {spotDetail.firstImage && (
+        {(spotDetail.image_url || spotDetail.firstImage) && (
           <div style={{ 
             width: '100%', 
             height: '250px', 
@@ -211,7 +241,7 @@ function TouristSpotDetailPage() {
             backgroundColor: '#f0f0f0'
           }}>
             <img 
-              src={spotDetail.firstImage} 
+              src={spotDetail.image_url || spotDetail.firstImage} 
               alt={spotDetail.title}
               style={{
                 width: '100%',
@@ -282,7 +312,7 @@ function TouristSpotDetailPage() {
                 📍 주소
               </div>
               <div style={{ fontSize: '14px', color: '#333', lineHeight: '1.4' }}>
-                {spotDetail.addr1}
+                {spotDetail.address || spotDetail.addr1}
                 {spotDetail.addr2 && ` ${spotDetail.addr2}`}
                 {spotDetail.zipcode && ` (${spotDetail.zipcode})`}
               </div>
@@ -312,8 +342,30 @@ function TouristSpotDetailPage() {
               </div>
             )}
 
+            {/* 안내센터 */}
+            {spotDetail.info_center && spotDetail.info_center !== '안내센터 정보 없음' && (
+              <div style={{
+                backgroundColor: '#f8f9fa',
+                padding: '15px',
+                borderRadius: '10px',
+                border: '1px solid #e9ecef'
+              }}>
+                <div style={{ 
+                  fontSize: '14px', 
+                  fontWeight: 'bold', 
+                  color: '#495057',
+                  marginBottom: '8px'
+                }}>
+                  📞 안내센터
+                </div>
+                <div style={{ fontSize: '14px', color: '#333', lineHeight: '1.4' }}>
+                  {stripHtml(spotDetail.info_center)}
+                </div>
+              </div>
+            )}
+
             {/* 이용시간 */}
-            {spotDetail.usetime && spotDetail.usetime !== '이용시간 정보 없음' && (
+            {(spotDetail.use_time || spotDetail.usetime) && (spotDetail.use_time !== '이용시간 정보 없음' && spotDetail.usetime !== '이용시간 정보 없음') && (
               <div style={{
                 backgroundColor: '#f8f9fa',
                 padding: '15px',
@@ -329,7 +381,7 @@ function TouristSpotDetailPage() {
                   🕐 이용시간
                 </div>
                 <div style={{ fontSize: '14px', color: '#333', lineHeight: '1.4' }}>
-                  {stripHtml(spotDetail.usetime)}
+                  {stripHtml(spotDetail.use_time || spotDetail.usetime)}
                 </div>
               </div>
             )}

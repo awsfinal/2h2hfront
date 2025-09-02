@@ -4,7 +4,7 @@ import { translations, getLanguage, setLanguage as saveLanguage } from '../utils
 import { initializeFontSize } from '../utils/fontSizeUtils';
 import { isAuthenticated, getUser, getUserProfileImage, getUserDisplayName, logout } from '../utils/auth';
 import WeatherWidget from '../components/WeatherWidget';
-import Chatbot from '../components/Chatbot';
+import ChatbotFixed from '../components/ChatbotFixed';
 
 // CSS 애니메이션을 위한 스타일 추가
 const spinKeyframes = `
@@ -339,7 +339,7 @@ function MainPage() {
       ];
       
       for (const ip of possibleIPs) {
-        const url = `http://${ip}:5003/api/gps`;
+        const url = `https://${ip}:5003/api/gps`;
         try {
           const response = await fetch(url, {
             method: 'POST',
@@ -1158,7 +1158,7 @@ function MainPage() {
       </div>
 
       {/* 챗봇 컴포넌트 */}
-      <Chatbot 
+      <ChatbotFixed 
         isOpen={isChatbotOpen} 
         onClose={() => setIsChatbotOpen(false)}
         user={user}

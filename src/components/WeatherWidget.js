@@ -94,11 +94,30 @@ const WeatherWidget = ({ currentGPS, language }) => {
       const location = getLocationInfo(currentGPS.latitude, currentGPS.longitude);
       setLocationData(location);
 
-      // 백엔드 API 호출
-      const response = await fetch(`/api/weather?lat=${currentGPS.latitude}&lng=${currentGPS.longitude}`);
-      const data = await response.json();
+      // 백엔드 API 호출 (캐시 방지)
+      const timestamp = new Date().getTime();
+      let response, data;
+      
+      try {
+        response = await fetch(`/api/weather?lat=${currentGPS.latitude}&lng=${currentGPS.longitude}&_t=${timestamp}`);
+        data = await response.json();
+        
+        // 기존 백엔드에서 hourly 데이터가 없으면 날씨 서버로 재시도
+        if (data.success && !data.hourly) {
+          console.log('기존 백엔드에 hourly 데이터 없음, 날씨 서버로 재시도...');
+          throw new Error('No hourly data from main backend');
+        }
+      } catch (error) {
+        console.log('메인 API 실패, 날씨 서버로 직접 호출:', error.message);
+        // 날씨 서버로 직접 호출 (nginx 프록시 통해서)
+        response = await fetch(`/weather-api?lat=${currentGPS.latitude}&lng=${currentGPS.longitude}&_t=${timestamp}`);
+        data = await response.json();
+      }
 
       console.log('백엔드 날씨 API 응답:', data);
+      console.log('hourly 필드 타입:', typeof data.hourly);
+      console.log('hourly 필드 값:', data.hourly);
+      console.log('hourly 길이:', data.hourly ? data.hourly.length : 'undefined');
 
       if (data.success) {
         // 현재 날씨 데이터 설정
@@ -113,8 +132,8 @@ const WeatherWidget = ({ currentGPS, language }) => {
 
         setWeatherData(weatherInfo);
 
-        // 시간별 예보 데이터 설정
-        const hourlyData = data.hourly.map(item => ({
+        // 시간별 예보 데이터 설정 (백엔드에서 제공하지 않으면 빈 배열 사용)
+        const hourlyData = (data.hourly || []).map(item => ({
           time: item.time,
           temp: item.temp,
           emoji: getWeatherEmoji(item.sky, item.pty),

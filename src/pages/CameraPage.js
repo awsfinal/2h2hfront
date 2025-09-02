@@ -73,8 +73,15 @@ function CameraPage() {
       setLocationStatus(`❌ ${t.gpsDataMissing}`);
     }
 
+    // 실시간 GPS 추적 시작
+    const watchId = startGPSTracking();
+
     return () => {
       stopCamera();
+      if (watchId) {
+        navigator.geolocation.clearWatch(watchId);
+      }
+      stopGPSTracking();
     };
   }, []);
 
@@ -120,6 +127,71 @@ function CameraPage() {
       clearInterval(gpsInterval);
       setGpsInterval(null);
     }
+  };
+
+  // 실시간 GPS 추적 시작
+  const startGPSTracking = () => {
+    if (!navigator.geolocation) {
+      setLocationStatus('❌ GPS를 지원하지 않는 브라우저입니다.');
+      return;
+    }
+
+    setLocationStatus('🔍 실시간 위치 추적 중...');
+
+    const watchId = navigator.geolocation.watchPosition(
+      (position) => {
+        const newGPS = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          timestamp: Date.now()
+        };
+
+        console.log('📍 새 GPS 위치:', newGPS);
+        setCurrentGPS(newGPS);
+        
+        // 폴리곤 체크
+        checkBuildingPolygons(newGPS.latitude, newGPS.longitude);
+        
+        // 경복궁 영역 체크
+        if (isInGyeongbokgung(newGPS.latitude, newGPS.longitude)) {
+          setLocationStatus('✅ 경복궁 내부 위치 확인됨');
+        } else {
+          setLocationStatus('📍 경복궁 외부 (테스트 모드)');
+        }
+      },
+      (error) => {
+        console.error('GPS 오류:', error);
+        setLocationStatus(`❌ GPS 오류: ${error.message}`);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 5000
+      }
+    );
+
+    return watchId;
+  };
+
+  // 폴리곤 체크 함수
+  const checkBuildingPolygons = (lat, lng) => {
+    const { buildingPolygons } = require('../utils/buildingPolygons');
+    
+    for (const building of buildingPolygons) {
+      if (isPointInPolygon(lat, lng, building)) {
+        console.log(`🏛️ 건물 폴리곤 내부 감지: ${building.name}`);
+        setLocationStatus(`🏛️ ${building.name} 영역 내부`);
+        return building;
+      }
+    }
+    return null;
+  };
+
+  // 점이 폴리곤 내부에 있는지 확인
+  const isPointInPolygon = (lat, lng, building) => {
+    const { nw, se } = building;
+    return lat <= nw[0] && lat >= se[0] && lng >= nw[1] && lng <= se[1];
   };
 
   // 백엔드로 GPS 데이터 전송 (휴대폰 대응)
@@ -175,7 +247,7 @@ function CameraPage() {
     }
   };
 
-  // 사진 촬영 및 분석
+  // 사진 촬영 및 분석 (Bedrock AI 분석 포함)
   const handleCapture = async () => {
     if (!videoRef.current || !canvasRef.current) {
       return;
@@ -185,7 +257,6 @@ function CameraPage() {
       setIsAnalyzing(true);
       
       console.log('📸 촬영 버튼 클릭');
-      
       console.log('📸 사진 촬영 시작');
 
       // 캔버스에 현재 비디오 프레임 캡처
@@ -197,46 +268,187 @@ function CameraPage() {
       canvas.height = video.videoHeight;
       context.drawImage(video, 0, 0);
 
-      // 실제 건물 인식 로직 (GPS 기반으로 TouristSpots에서 가장 가까운 관광지 선택)
-      let recognizedContentId = '126508'; // 기본값: 경복궁 content_id
+      // 캔버스를 Blob으로 변환
+      const blob = await new Promise(resolve => {
+        canvas.toBlob(resolve, 'image/jpeg', 0.8);
+      });
+
+      // FormData 생성
+      const formData = new FormData();
+      formData.append('photo', blob, 'captured_photo.jpg');
       
-      // GPS 좌표를 기반으로 가장 가까운 관광지 찾기
-      if (currentGPS && currentGPS.latitude && currentGPS.longitude) {
-        try {
-          const userLat = currentGPS.latitude;
-          const userLng = currentGPS.longitude;
-          
-          // 가까운 관광지 API 호출
-          const response = await fetch(`/api/tourist-spots/nearby?latitude=${userLat}&longitude=${userLng}&radius=5000`);
-          const data = await response.json();
-          
-          if (data.success && data.data && data.data.length > 0) {
-            // 가장 가까운 관광지 선택
-            const closestSpot = data.data[0];
-            recognizedContentId = closestSpot.content_id;
-            console.log('🏛️ 인식된 관광지:', closestSpot.title, `(content_id: ${recognizedContentId})`);
-          } else {
-            console.log('🏛️ 기본 관광지 사용: 경복궁 (content_id: 126508)');
-          }
-        } catch (error) {
-          console.error('관광지 조회 오류:', error);
-          console.log('🏛️ 기본 관광지 사용: 경복궁 (content_id: 126508)');
+      if (currentGPS) {
+        formData.append('latitude', currentGPS.latitude.toString());
+        formData.append('longitude', currentGPS.longitude.toString());
+        if (currentHeading !== null) {
+          formData.append('heading', currentHeading.toString());
         }
       }
 
-      // 2초 후 인식된 관광지 페이지로 이동 (원래 라우팅 사용)
-      setTimeout(() => {
-        console.log('📍 TouristSpotDetailPage로 전달할 GPS 데이터:', currentGPS);
-        console.log('🚫 TouristSpotDetailPage 이동 - GPS 업데이트 중지');
-        stopGPSTracking();
-        setIsAnalyzing(false);
-        navigate(`/tourist-spot/${recognizedContentId}`, { state: { gpsData: currentGPS } });
-      }, 2000);
+      console.log('🤖 백엔드 분석 요청 시작...');
+
+      // 기존 analyze-photo API 호출 (Bedrock 분석 포함 요청)
+      formData.append('enableAI', 'true'); // AI 분석 활성화 플래그 추가
+      
+      const response = await fetch('/api/analyze-photo', {
+        method: 'POST',
+        body: formData
+      });
+
+      const analysisResult = await response.json();
+      console.log('🤖 분석 결과:', analysisResult);
+
+      // AI 분석 결과 우선 확인
+      if (analysisResult.success && (
+        (analysisResult.building && analysisResult.building.isInPolygon) ||
+        (analysisResult.buildingInfo) ||
+        (analysisResult.analysisResult && analysisResult.analysisResult.buildingInfo)
+      )) {
+        // 🎯 건물 인식된 경우 - 주제 선택 페이지로 이동
+        console.log('🏛️ 건물 인식 성공 - 주제 선택 페이지로 이동');
+        
+        // 건물 데이터를 주제 선택 페이지로 전달
+        const buildingData = {
+          building: analysisResult.building || analysisResult.buildingInfo || analysisResult.analysisResult?.buildingInfo,
+          location: analysisResult.analysisResult?.location || analysisResult.location,
+          photoFile: blob, // 촬영한 사진 파일
+          photoUrl: analysisResult.photoUrl,
+          analysisResult: analysisResult
+        };
+
+        setTimeout(() => {
+          console.log('🎯 주제 선택 페이지로 이동');
+          stopGPSTracking();
+          setIsAnalyzing(false);
+          navigate('/building-topic-selection', { 
+            state: { 
+              buildingData: buildingData 
+            } 
+          });
+        }, 1500);
+        
+      } else if (analysisResult.success && analysisResult.analysisResult?.aiAnalysis?.success) {
+        // 🤖 자동 AI 분석 성공 (폴리곤 외부에서도 AI 분석된 경우)
+        console.log('🤖 자동 AI 분석 성공 - AI 결과 페이지로 이동');
+        
+        const aiAnalysis = analysisResult.analysisResult.aiAnalysis;
+        
+        // AI 분석 결과를 로컬 스토리지에 저장
+        localStorage.setItem('aiAnalysisResult', JSON.stringify({
+          buildingName: aiAnalysis.buildingName,
+          buildingNameEn: aiAnalysis.buildingNameEn,
+          content: aiAnalysis.content,
+          generatedAt: aiAnalysis.generatedAt,
+          location: analysisResult.analysisResult.location,
+          photoUrl: analysisResult.photoUrl
+        }));
+
+        // AI 분석 결과 페이지로 이동
+        setTimeout(() => {
+          console.log('🤖 AI 분석 결과 페이지로 이동');
+          stopGPSTracking();
+          setIsAnalyzing(false);
+          navigate('/ai-analysis-result');
+        }, 1500);
+        
+      } else if (analysisResult.success && analysisResult.building) {
+        // 일반 건물 인식 성공 - 관광지 페이지로 이동
+        console.log('🏛️ 일반 건물 인식 성공 - 관광지 페이지로 이동');
+        const contentId = getContentIdFromBuilding(analysisResult.building);
+        
+        setTimeout(() => {
+          stopGPSTracking();
+          setIsAnalyzing(false);
+          navigate(`/tourist-spot/${contentId}`, { 
+            state: { 
+              gpsData: currentGPS,
+              analysisResult: analysisResult 
+            } 
+          });
+        }, 2000);
+        
+      } else {
+        // 건물 인식 실패 - GPS 기반 가장 가까운 관광지로 이동
+        console.log('🔍 건물 인식 실패 - GPS 기반 관광지 검색');
+        let recognizedContentId = '126508'; // 기본값: 경복궁
+        
+        if (currentGPS && currentGPS.latitude && currentGPS.longitude) {
+          try {
+            const nearbyResponse = await fetch(`/api/tourist-spots/nearby?latitude=${currentGPS.latitude}&longitude=${currentGPS.longitude}&radius=5000`);
+            const nearbyData = await nearbyResponse.json();
+            
+            if (nearbyData.success && nearbyData.data && nearbyData.data.length > 0) {
+              recognizedContentId = nearbyData.data[0].content_id;
+              console.log('🏛️ 가장 가까운 관광지:', nearbyData.data[0].title);
+            }
+          } catch (error) {
+            console.error('관광지 조회 오류:', error);
+          }
+        }
+
+        setTimeout(() => {
+          stopGPSTracking();
+          setIsAnalyzing(false);
+          navigate(`/tourist-spot/${recognizedContentId}`, { state: { gpsData: currentGPS } });
+        }, 2000);
+      }
 
     } catch (error) {
-      console.error('사진 촬영 오류:', error);
+      console.error('❌ 사진 촬영 및 분석 오류:', error);
       setIsAnalyzing(false);
+      
+      // 오류 발생 시 기본 경복궁 페이지로 이동
+      setTimeout(() => {
+        stopGPSTracking();
+        navigate('/tourist-spot/126508', { state: { gpsData: currentGPS } });
+      }, 1000);
     }
+  };
+
+  // 건물 정보에서 content_id 추출하는 헬퍼 함수
+  const getContentIdFromBuilding = (building) => {
+    if (building && building.content_id) {
+      return building.content_id;
+    }
+    
+    // 개별 건물별 고유 content_id 매핑
+    const buildingContentIdMap = {
+      // 경복궁 개별 건물들
+      '흠경각': '2674159',      // 흠경각 고유 content_id
+      '응지당': '2674160',      // 응지당 고유 content_id  
+      '경성전': '2674161',      // 경성전 고유 content_id
+      '강녕전': '2674162',      // 강녕전 고유 content_id
+      '교태전': '2674163',      // 교태전 고유 content_id
+      '사정전': '2674164',      // 사정전 고유 content_id
+      '만춘전': '2674165',      // 만춘전 고유 content_id
+      
+      // 영어명도 매핑
+      'Heumgyeonggak': '2674159',
+      'Eungjidang': '2674160',
+      'Gyeongseongjeon': '2674161',
+      'Gangnyeongjeon': '2674162',
+      'Gyotaejeon': '2674163',
+      'Sajeongjeon': '2674164',
+      'Manchunjeon': '2674165',
+      
+      // 기본 경복궁 건물들 (기존 매핑 유지)
+      '경복궁': '126508',
+      '근정전': '126508',
+      '경회루': '126508'
+    };
+    
+    // 건물 이름으로 매핑 시도
+    if (building && building.name) {
+      const contentId = buildingContentIdMap[building.name];
+      if (contentId) {
+        console.log(`🏛️ 개별 건물 매핑: ${building.name} → content_id: ${contentId}`);
+        return contentId;
+      }
+    }
+    
+    // 매핑되지 않은 경우 기본 경복궁으로
+    console.log(`🏛️ 기본 경복궁 매핑: ${building?.name || 'Unknown'} → content_id: 126508`);
+    return '126508';
   };
 
   const handleCancel = () => {

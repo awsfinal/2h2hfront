@@ -1,13 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { getAuthHeaders } from '../utils/auth';
 
 const Chatbot = ({ isOpen, onClose, user }) => {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
       content: user 
-        ? `안녕하세요 ${user.name}님! 찍고갈래 AI 어시스턴트입니다. 관광지나 서비스에 대해 궁금한 것이 있으시면 언제든 물어보세요! 😊`
-        : '안녕하세요! 찍고갈래 AI 어시스턴트입니다. 관광지나 서비스에 대해 궁금한 것이 있으시면 언제든 물어보세요! 😊',
+        ? `안녕하세요 ${user.name}님! 경복궁 AI 가이드입니다. 경복궁의 역사, 건축, 문화에 대해 궁금한 것이 있으시면 언제든 물어보세요! 😊`
+        : '안녕하세요! 경복궁 AI 가이드입니다. 경복궁의 역사, 건축, 문화에 대해 궁금한 것이 있으시면 언제든 물어보세요! 😊',
       timestamp: new Date().toISOString()
     }
   ]);
@@ -15,18 +14,6 @@ const Chatbot = ({ isOpen, onClose, user }) => {
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef(null);
 
-  // 사용자가 변경되면 환영 메시지 업데이트
-  useEffect(() => {
-    if (user) {
-      setMessages([{
-        role: 'assistant',
-        content: `안녕하세요 ${user.name}님! 찍고갈래 AI 어시스턴트입니다. 관광지나 서비스에 대해 궁금한 것이 있으시면 언제든 물어보세요! 😊`,
-        timestamp: new Date().toISOString()
-      }]);
-    }
-  }, [user]);
-
-  // 메시지가 추가될 때마다 스크롤을 맨 아래로
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -35,7 +22,7 @@ const Chatbot = ({ isOpen, onClose, user }) => {
     scrollToBottom();
   }, [messages]);
 
-  // 메시지 전송
+  // 베드락 API 호출 (수정된 경로)
   const sendMessage = async () => {
     if (!inputMessage.trim() || isLoading) return;
 
@@ -45,42 +32,57 @@ const Chatbot = ({ isOpen, onClose, user }) => {
       timestamp: new Date().toISOString()
     };
 
-    // 사용자 메시지 추가
     setMessages(prev => [...prev, userMessage]);
     setInputMessage('');
     setIsLoading(true);
 
     try {
-      // 대화 히스토리 준비 (시스템 메시지 제외)
-      const conversationHistory = messages.filter(msg => msg.role !== 'system');
-
-      const response = await fetch('/api/chatbot/chat', {
+      // 올바른 API 경로 사용
+      const response = await fetch('/api/chatbot', {
         method: 'POST',
-        headers: getAuthHeaders(), // 인증 헤더 사용
+        headers: {
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
           message: userMessage.content,
-          conversationHistory: conversationHistory,
-          user: user // 사용자 정보 전달
+          conversationHistory: messages.slice(-5)
         })
       });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
 
       const data = await response.json();
 
       if (data.success) {
-        const assistantMessage = {
+        const botMessage = {
           role: 'assistant',
           content: data.response,
           timestamp: data.timestamp
         };
-        setMessages(prev => [...prev, assistantMessage]);
+        setMessages(prev => [...prev, botMessage]);
       } else {
-        throw new Error(data.message || '챗봇 응답 오류');
+        throw new Error(data.error || '응답을 받을 수 없습니다.');
       }
     } catch (error) {
       console.error('챗봇 오류:', error);
+      
+      // 베드락 실패시 Mock 응답
+      const mockResponses = [
+        "경복궁은 조선왕조의 정궁으로 1395년에 창건되었습니다. 태조 이성계가 조선을 건국한 후 한양으로 천도하면서 지은 첫 번째 궁궐입니다.",
+        "근정전은 경복궁의 정전으로, 왕이 신하들과 조회를 하고 국가의 중요한 행사를 치르던 곳입니다. 조선시대 건축의 정수를 보여주는 대표적인 건물입니다.",
+        "경복궁 관람 코스로는 광화문 → 흥례문 → 근정전 → 사정전 → 강녕전 → 교태전 → 경회루 → 향원정 순서를 추천드립니다.",
+        "조선시대 건축은 자연과의 조화를 중시했으며, 음양오행 사상과 풍수지리를 바탕으로 설계되었습니다. 단청과 처마의 곡선미가 특징입니다.",
+        "경회루는 경복궁 내 연못 위에 세워진 누각으로, 왕이 신하들과 연회를 베풀던 곳입니다. 조선시대 건축미의 절정을 보여줍니다.",
+        "향원정은 경복궁 후원에 있는 육각형 정자로, 고종이 커피를 마시며 휴식을 취하던 곳으로 유명합니다."
+      ];
+      
+      const randomResponse = mockResponses[Math.floor(Math.random() * mockResponses.length)];
+      
       const errorMessage = {
         role: 'assistant',
-        content: '죄송합니다. 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해주세요.',
+        content: randomResponse + " (Mock 응답)",
         timestamp: new Date().toISOString()
       };
       setMessages(prev => [...prev, errorMessage]);
@@ -89,7 +91,6 @@ const Chatbot = ({ isOpen, onClose, user }) => {
     }
   };
 
-  // Enter 키로 메시지 전송
   const handleKeyPress = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -102,180 +103,139 @@ const Chatbot = ({ isOpen, onClose, user }) => {
   return (
     <div style={{
       position: 'fixed',
-      bottom: '80px',
-      right: '20px',
-      width: '350px',
-      height: '500px',
-      backgroundColor: '#fff',
-      borderRadius: '15px',
-      boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
-      display: 'flex',
-      flexDirection: 'column',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: 'rgba(0, 0, 0, 0.5)',
       zIndex: 1000,
-      border: '1px solid #e0e0e0'
+      display: 'flex',
+      justifyContent: 'center',
+      alignItems: 'center'
     }}>
-      {/* 헤더 */}
       <div style={{
-        backgroundColor: '#4CAF50',
-        color: 'white',
-        padding: '15px 20px',
-        borderRadius: '15px 15px 0 0',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center'
-      }}>
-        <div>
-          <h3 style={{ margin: 0, fontSize: '16px' }}>찍고갈래 AI</h3>
-          <p style={{ margin: 0, fontSize: '12px', opacity: 0.9 }}>관광 가이드 어시스턴트</p>
-        </div>
-        <button
-          onClick={onClose}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'white',
-            fontSize: '20px',
-            cursor: 'pointer',
-            padding: '5px'
-          }}
-        >
-          ×
-        </button>
-      </div>
-
-      {/* 메시지 영역 */}
-      <div style={{
-        flex: 1,
-        padding: '15px',
-        overflowY: 'auto',
+        backgroundColor: 'white',
+        borderRadius: '10px',
+        width: '90%',
+        maxWidth: '400px',
+        height: '70%',
         display: 'flex',
         flexDirection: 'column',
-        gap: '10px'
+        boxShadow: '0 4px 20px rgba(0, 0, 0, 0.3)'
       }}>
-        {messages.map((message, index) => (
-          <div
-            key={index}
+        <div style={{
+          padding: '15px',
+          borderBottom: '1px solid #eee',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          backgroundColor: '#f8f9fa',
+          borderRadius: '10px 10px 0 0'
+        }}>
+          <h3 style={{ margin: 0, fontSize: '16px' }}>🏛️ 경복궁 AI 가이드 v3.0</h3>
+          <button 
+            onClick={onClose} 
             style={{
+              background: 'none',
+              border: 'none',
+              fontSize: '24px',
+              cursor: 'pointer',
+              padding: '0',
+              width: '30px',
+              height: '30px',
               display: 'flex',
-              justifyContent: message.role === 'user' ? 'flex-end' : 'flex-start'
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
-          >
-            <div style={{
-              maxWidth: '80%',
-              padding: '10px 15px',
-              borderRadius: '15px',
-              backgroundColor: message.role === 'user' ? '#4CAF50' : '#f5f5f5',
-              color: message.role === 'user' ? 'white' : '#333',
-              fontSize: '14px',
-              lineHeight: '1.4',
-              wordBreak: 'break-word'
-            }}>
-              {message.content}
-            </div>
-          </div>
-        ))}
+          >×</button>
+        </div>
         
-        {/* 로딩 인디케이터 */}
-        {isLoading && (
-          <div style={{
-            display: 'flex',
-            justifyContent: 'flex-start'
-          }}>
-            <div style={{
-              padding: '10px 15px',
-              borderRadius: '15px',
-              backgroundColor: '#f5f5f5',
-              fontSize: '14px'
+        <div style={{
+          flex: 1,
+          overflowY: 'auto',
+          padding: '10px'
+        }}>
+          {messages.map((message, index) => (
+            <div key={index} style={{
+              marginBottom: '10px',
+              display: 'flex',
+              flexDirection: message.role === 'user' ? 'row-reverse' : 'row'
             }}>
               <div style={{
-                display: 'flex',
-                gap: '4px',
-                alignItems: 'center'
+                maxWidth: '80%',
+                padding: '8px 12px',
+                borderRadius: '15px',
+                backgroundColor: message.role === 'user' ? '#007bff' : '#f1f3f4',
+                color: message.role === 'user' ? 'white' : 'black'
               }}>
+                <div>{message.content}</div>
                 <div style={{
-                  width: '8px',
-                  height: '8px',
-                  borderRadius: '50%',
-                  backgroundColor: '#999',
-                  animation: 'pulse 1.5s ease-in-out infinite'
-                }}></div>
-                <div style={{
-                  width: '8px',
-                  height: '8px',
-                  borderRadius: '50%',
-                  backgroundColor: '#999',
-                  animation: 'pulse 1.5s ease-in-out 0.1s infinite'
-                }}></div>
-                <div style={{
-                  width: '8px',
-                  height: '8px',
-                  borderRadius: '50%',
-                  backgroundColor: '#999',
-                  animation: 'pulse 1.5s ease-in-out 0.2s infinite'
-                }}></div>
+                  fontSize: '10px',
+                  opacity: 0.7,
+                  marginTop: '4px'
+                }}>
+                  {new Date(message.timestamp).toLocaleTimeString()}
+                </div>
               </div>
             </div>
-          </div>
-        )}
-        
-        <div ref={messagesEndRef} />
-      </div>
+          ))}
+          {isLoading && (
+            <div style={{
+              marginBottom: '10px',
+              display: 'flex'
+            }}>
+              <div style={{
+                maxWidth: '80%',
+                padding: '8px 12px',
+                borderRadius: '15px',
+                backgroundColor: '#f1f3f4',
+                color: 'black'
+              }}>
+                <div>입력 중...</div>
+              </div>
+            </div>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
 
-      {/* 입력 영역 */}
-      <div style={{
-        padding: '15px',
-        borderTop: '1px solid #e0e0e0',
-        display: 'flex',
-        gap: '10px'
-      }}>
-        <input
-          type="text"
-          value={inputMessage}
-          onChange={(e) => setInputMessage(e.target.value)}
-          onKeyPress={handleKeyPress}
-          placeholder="메시지를 입력하세요..."
-          disabled={isLoading}
-          style={{
-            flex: 1,
-            padding: '10px 15px',
-            border: '1px solid #ddd',
-            borderRadius: '20px',
-            fontSize: '14px',
-            outline: 'none',
-            backgroundColor: isLoading ? '#f5f5f5' : 'white'
-          }}
-        />
-        <button
-          onClick={sendMessage}
-          disabled={!inputMessage.trim() || isLoading}
-          style={{
-            padding: '10px 15px',
-            backgroundColor: (!inputMessage.trim() || isLoading) ? '#ccc' : '#4CAF50',
-            color: 'white',
-            border: 'none',
-            borderRadius: '20px',
-            cursor: (!inputMessage.trim() || isLoading) ? 'not-allowed' : 'pointer',
-            fontSize: '14px',
-            minWidth: '60px'
-          }}
-        >
-          {isLoading ? '...' : '전송'}
-        </button>
+        <div style={{
+          padding: '10px',
+          borderTop: '1px solid #eee',
+          display: 'flex',
+          gap: '10px'
+        }}>
+          <input
+            type="text"
+            value={inputMessage}
+            onChange={(e) => setInputMessage(e.target.value)}
+            onKeyPress={handleKeyPress}
+            placeholder="경복궁에 대해 궁금한 것을 물어보세요..."
+            disabled={isLoading}
+            style={{
+              flex: 1,
+              padding: '10px',
+              border: '1px solid #ddd',
+              borderRadius: '20px',
+              outline: 'none'
+            }}
+          />
+          <button 
+            onClick={sendMessage} 
+            disabled={isLoading || !inputMessage.trim()}
+            style={{
+              padding: '10px 15px',
+              backgroundColor: '#007bff',
+              color: 'white',
+              border: 'none',
+              borderRadius: '20px',
+              cursor: 'pointer',
+              opacity: (isLoading || !inputMessage.trim()) ? 0.5 : 1
+            }}
+          >
+            전송
+          </button>
+        </div>
       </div>
-
-      {/* CSS 애니메이션 */}
-      <style jsx>{`
-        @keyframes pulse {
-          0%, 60%, 100% {
-            transform: scale(1);
-            opacity: 1;
-          }
-          30% {
-            transform: scale(0.8);
-            opacity: 0.5;
-          }
-        }
-      `}</style>
     </div>
   );
 };

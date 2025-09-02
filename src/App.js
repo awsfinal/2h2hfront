@@ -4,6 +4,11 @@ import LoginPage from './pages/LoginPage';
 import AuthSuccessPage from './pages/AuthSuccessPage';
 import MainPage from './pages/MainPage';
 import CameraPage from './pages/CameraPage';
+import AIAnalysisResultPage from './pages/AIAnalysisResultPage';
+import BuildingTopicSelectionPage from './pages/BuildingTopicSelectionPage';
+import TopicAnalysisResultPage from './pages/TopicAnalysisResultPage';
+import MultiTopicAnalysisResultPage from './pages/MultiTopicAnalysisResultPage';
+import ChatbotPage from './pages/ChatbotPage';
 import ToiletPage from './pages/ToiletPage';
 import StampPage from './pages/StampPage';
 import DetailPage from './pages/DetailPage';
@@ -30,6 +35,11 @@ function App() {
           <Route path="/auth/error" element={<AuthSuccessPage />} />
           <Route path="/main" element={<MainPage />} />
           <Route path="/camera" element={<CameraPage />} />
+          <Route path="/ai-analysis-result" element={<AIAnalysisResultPage />} />
+          <Route path="/building-topic-selection" element={<BuildingTopicSelectionPage />} />
+          <Route path="/topic-analysis-result" element={<TopicAnalysisResultPage />} />
+          <Route path="/multi-topic-analysis-result" element={<MultiTopicAnalysisResultPage />} />
+          <Route path="/chatbot" element={<ChatbotPage />} />
           <Route path="/toilet" element={<ToiletPage />} />
           <Route path="/stamp" element={<StampPage />} />
           <Route path="/detail/:id" element={<DetailPage />} />

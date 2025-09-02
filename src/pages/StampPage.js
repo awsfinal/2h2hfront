@@ -9,7 +9,7 @@ function StampPage() {
   const [selectedCategory, setSelectedCategory] = useState('culturalHeritage');
   const [viewMode, setViewMode] = useState('map'); // 'map' or 'list'
   const [rdsData, setRdsData] = useState([]); // RDS 데이터
-  const [experienceData, setExperienceData] = useState([]); // 체험관 데이터
+  const [experienceData, setExperienceData] = useState([]); // 문화시설 데이터
   const [unescoData, setUnescoData] = useState([]); // 유네스코 데이터
   const [isLoadingRDS, setIsLoadingRDS] = useState(false); // RDS 로딩 상태
   const [currentGPS, setCurrentGPS] = useState(null); // GPS 위치
@@ -22,39 +22,39 @@ function StampPage() {
   const [mapLevel, setMapLevel] = useState(10); // 최대 축소 레벨
   const [markers, setMarkers] = useState([]);
   const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
-  // RDS에서 체험관 데이터 가져오기
+  // RDS에서 문화시설 데이터 가져오기
   const fetchExperienceData = async () => {
     if (!currentGPS) {
-      console.log('❌ GPS 데이터 없음, 체험관 조회 건너뜀');
+      console.log('❌ GPS 데이터 없음, 문화시설 조회 건너뜀');
       return;
     }
 
-    console.log('🎯 체험관 데이터 요청 시작:', currentGPS);
+    console.log('🎯 문화시설 데이터 요청 시작:', currentGPS);
     
     try {
       const url = `/api/stamp/experience-centers?latitude=${currentGPS.latitude}&longitude=${currentGPS.longitude}&limit=30`;
-      console.log('📡 체험관 API 호출:', url);
+      console.log('📡 문화시설 API 호출:', url);
       
       const response = await fetch(url);
-      console.log('📡 체험관 API 응답 상태:', response.status);
+      console.log('📡 문화시설 API 응답 상태:', response.status);
       
       if (response.ok) {
         const result = await response.json();
-        console.log('📡 체험관 API 응답 데이터:', result);
+        console.log('📡 문화시설 API 응답 데이터:', result);
         
         if (result.success && result.data) {
-          console.log('✅ 체험관 RDS 데이터 수신:', result.data.length, '개');
+          console.log('✅ 문화시설 RDS 데이터 수신:', result.data.length, '개');
           setExperienceData(result.data);
         } else {
-          console.warn('⚠️ 체험관 RDS 응답 형식 오류:', result);
+          console.warn('⚠️ 문화시설 RDS 응답 형식 오류:', result);
           setExperienceData([]);
         }
       } else {
-        console.error('❌ 체험관 RDS API 호출 실패:', response.status);
+        console.error('❌ 문화시설 RDS API 호출 실패:', response.status);
         setExperienceData([]);
       }
     } catch (error) {
-      console.error('❌ 체험관 RDS 데이터 가져오기 오류:', error);
+      console.error('❌ 문화시설 RDS 데이터 가져오기 오류:', error);
       setExperienceData([]);
     }
   };
@@ -100,6 +100,18 @@ function StampPage() {
   const fetchRDSData = async () => {
     console.log('🎯 fetchRDSData 호출됨');
     console.log('🔍 currentGPS 상태:', currentGPS);
+    
+    // 먼저 백엔드 연결 테스트
+    try {
+      const testResponse = await fetch('/api/test-connection');
+      console.log('🔗 백엔드 연결 테스트:', testResponse.status);
+      if (testResponse.ok) {
+        const testData = await testResponse.json();
+        console.log('✅ 백엔드 연결 성공:', testData);
+      }
+    } catch (error) {
+      console.error('❌ 백엔드 연결 실패:', error);
+    }
     
     if (!currentGPS) {
       console.log('❌ GPS 데이터 없음, RDS 조회 건너뜀');
@@ -1713,7 +1725,7 @@ function StampPage() {
         },
         {
           id: 206,
-          name: '한국사찰음식문화체험관',
+          name: '한국사찰음식문화문화시설',
           lat: 37.576052,
           lng: 126.983828,
           description: '전통 사찰음식 체험',
@@ -1723,7 +1735,7 @@ function StampPage() {
           reviews: 3450,
           openTime: '10:00 - 17:00',
           price: '15,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '서울특별시 종로구 우정국로',
           region: '서울'
         },
@@ -1761,7 +1773,7 @@ function StampPage() {
         },
         {
           id: 209,
-          name: '북촌전통공예체험관',
+          name: '북촌전통공예문화시설',
           lat: 37.582424,
           lng: 126.986027,
           description: '전통 공예 체험',
@@ -1771,7 +1783,7 @@ function StampPage() {
           reviews: 1890,
           openTime: '09:00 - 18:00',
           price: '10,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '서울특별시 종로구 계동',
           region: '서울'
         },
@@ -1835,7 +1847,7 @@ function StampPage() {
           reviews: 8920,
           openTime: '10:00 - 17:00',
           price: '8,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '전라북도 임실군 성수면',
           region: '임실'
         },
@@ -1867,7 +1879,7 @@ function StampPage() {
           reviews: 6780,
           openTime: '09:00 - 18:00',
           price: '5,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '경기도 파주시',
           region: '경기'
         },
@@ -1899,7 +1911,7 @@ function StampPage() {
           reviews: 1890,
           openTime: '09:00 - 18:00',
           price: '3,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '강원도 영월군',
           region: '강원'
         },
@@ -1915,13 +1927,13 @@ function StampPage() {
           reviews: 5670,
           openTime: '09:00 - 18:00',
           price: '4,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '강원도 원주시',
           region: '강원'
         },
         {
           id: 219,
-          name: '한국전통음식문화체험관 정강원',
+          name: '한국전통음식문화문화시설 정강원',
           lat: 37.570270,
           lng: 128.407972,
           description: '전통 음식 체험',
@@ -1931,7 +1943,7 @@ function StampPage() {
           reviews: 3450,
           openTime: '10:00 - 17:00',
           price: '12,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '강원도 강릉시',
           region: '강원'
         },
@@ -1947,7 +1959,7 @@ function StampPage() {
           reviews: 2340,
           openTime: '09:00 - 18:00',
           price: '8,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '강원도 삼척시',
           region: '강원'
         },
@@ -1995,7 +2007,7 @@ function StampPage() {
           reviews: 8920,
           openTime: '09:00 - 18:00',
           price: '6,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '충청남도 부여군',
           region: '충청'
         },
@@ -2027,7 +2039,7 @@ function StampPage() {
           reviews: 15670,
           openTime: '09:30 - 17:00',
           price: '5,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '충청남도 서천군',
           region: '충청'
         },
@@ -2059,7 +2071,7 @@ function StampPage() {
           reviews: 3450,
           openTime: '09:00 - 18:00',
           price: '3,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '전라남도 담양군',
           region: '전라'
         },
@@ -2075,7 +2087,7 @@ function StampPage() {
           reviews: 8920,
           openTime: '10:00 - 18:00',
           price: '8,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '전라북도 고창군',
           region: '전라'
         },
@@ -2091,7 +2103,7 @@ function StampPage() {
           reviews: 5670,
           openTime: '09:00 - 18:00',
           price: '4,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '전라남도 순천시',
           region: '전라'
         },
@@ -2107,7 +2119,7 @@ function StampPage() {
           reviews: 6780,
           openTime: '09:00 - 18:00',
           price: '7,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '경상북도 청도군',
           region: '경상'
         },
@@ -2123,7 +2135,7 @@ function StampPage() {
           reviews: 11230,
           openTime: '09:00 - 18:00',
           price: '20,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '경상남도 양산시',
           region: '경상'
         },
@@ -2139,7 +2151,7 @@ function StampPage() {
           reviews: 8920,
           openTime: '09:00 - 18:00',
           price: '6,000원',
-          category: '체험관',
+          category: '문화시설',
           address: '경상남도 김해시',
           region: '경상'
         }
@@ -2161,7 +2173,7 @@ function StampPage() {
     if (distance < 1) {
       return `${Math.round(distance * 1000)}m`;
     } else {
-      return `${distance.toFixed(1)}km`;
+      return `${Math.round(distance * 10) / 10}km`;
     }
   };
 
@@ -2269,7 +2281,6 @@ function StampPage() {
 
   // 헬퍼 함수들 - 거리 계산 포함
   const getCurrentData = () => {
-    const categoryInfo = categoryData[selectedCategory];
     let displayData = [];
     
     console.log('🔍 getCurrentData 호출:');
@@ -2280,12 +2291,11 @@ function StampPage() {
     console.log('  - isLoadingRDS:', isLoadingRDS);
     console.log('  - currentGPS:', currentGPS);
     
-    // RDS 데이터가 있으면 직접 사용 (이미 백엔드에서 카테고리별로 필터링됨)
+    // RDS 데이터가 있으면 직접 사용 (이미 백엔드에서 거리순으로 정렬됨)
     if (rdsData.length > 0) {
       displayData = rdsData
         .map(item => normalizeRDSData(item))
-        .sort((a, b) => (a.distance || 0) - (b.distance || 0))
-        .slice(0, 50);
+        .slice(0, 50); // 백엔드 정렬 순서 유지
       
       console.log('✅ RDS 데이터 사용:', displayData.length, '개');
       console.log('  - 첫 번째 아이템:', displayData[0]?.title || displayData[0]?.name);
@@ -2429,13 +2439,13 @@ function StampPage() {
         
         switch(category) {
           case '문화재':
-            markerImageSrc = 'https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/marker_red.png';
+            markerImageSrc = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMzUiIHZpZXdCb3g9IjAgMCAyNCAzNSIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDM1QzEyIDM1IDI0IDIyLjUgMjQgMTJDMjQgNS4zNzI1OCAxOC42Mjc0IDAgMTIgMEM1LjM3MjU4IDAgMCA1LjM3MjU4IDAgMTJDMCAyMi41IDEyIDM1IDEyIDM1WiIgZmlsbD0iI0ZGNDQ0NCIvPgo8Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSI4IiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K';
             break;
           case '관광지':
-            markerImageSrc = 'https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/marker_blue.png';
+            markerImageSrc = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMzUiIHZpZXdCb3g9IjAgMCAyNCAzNSIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDM1QzEyIDM1IDI0IDIyLjUgMjQgMTJDMjQgNS4zNzI1OCAxOC42Mjc0IDAgMTIgMEM1LjM3MjU4IDAgMCA1LjM3MjU4IDAgMTJDMCAyMi41IDEyIDM1IDEyIDM1WiIgZmlsbD0iIzAwN0FGRiIvPgo8Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSI4IiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K';
             break;
           case '문화시설':
-            markerImageSrc = 'https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/marker_green.png';
+            markerImageSrc = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMzUiIHZpZXdCb3g9IjAgMCAyNCAzNSIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEyIDM1QzEyIDM1IDI0IDIyLjUgMjQgMTJDMjQgNS4zNzI1OCAxOC42Mjc0IDAgMTIgMEM1LjM3MjU4IDAgMCA1LjM3MjU4IDAgMTJDMCAyMi41IDEyIDM1IDEyIDM1WiIgZmlsbD0iIzAwQkE1NSIvPgo8Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSI4IiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K';
             break;
           default:
             markerImageSrc = null; // 기본 마커 사용
@@ -2600,11 +2610,11 @@ function StampPage() {
           }
         }, 100);
 
-        // 10초 후 타임아웃
+        // 30초 후 타임아웃
         setTimeout(() => {
           clearInterval(checkInterval);
           console.error('카카오 지도 API 로드 타임아웃');
-        }, 10000);
+        }, 30000);
       }
     }
   }, [viewMode, selectedCategory, userLocation]);
@@ -2723,11 +2733,7 @@ function StampPage() {
               🔄 RDS 데이터 로딩중...
             </span>
           )}
-          {rdsData.length > 0 && (
-            <span style={{ marginLeft: '8px', color: '#28a745', fontSize: '12px' }}>
-              📍 RDS: {rdsData.length}개
-            </span>
-          )}
+
         </span>
         <div style={{
           display: 'flex',
@@ -2957,16 +2963,7 @@ function StampPage() {
                     (거리순 5개)
                   </span>
                 )}
-                {rdsData.length > 0 && (
-                  <span style={{ 
-                    marginLeft: '8px', 
-                    fontSize: '12px', 
-                    color: '#28a745',
-                    fontWeight: 'normal'
-                  }}>
-                    RDS
-                  </span>
-                )}
+
               </h3>
               <div style={{ 
                 display: 'flex', 
@@ -3086,14 +3083,7 @@ function StampPage() {
                     ({selectedRegion}: {currentRegionData.length}개)
                   </span>
                 )}
-                <span style={{ 
-                  marginLeft: '8px', 
-                  fontSize: '12px', 
-                  color: '#28a745',
-                  fontWeight: 'normal'
-                }}>
-                  총 17개
-                </span>
+
               </h3>
               
               {/* 지역 선택 토글 */}
@@ -3159,7 +3149,7 @@ function StampPage() {
                       <div style={{
                         position: 'absolute',
                         top: '8px',
-                        right: '8px',
+                        left: '8px',
                         backgroundColor: '#ff9800',
                         color: 'white',
                         fontSize: '10px',
@@ -3203,7 +3193,7 @@ function StampPage() {
                             fontSize: '12px', 
                             color: '#666'
                           }}>
-                            {place.distance || '계산 중...'}
+                            {place.distance ? `${place.distance}km` : '계산 중...'}
                           </span>
                         </div>
                         <p style={{ 
